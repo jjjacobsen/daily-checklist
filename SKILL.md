@@ -1,6 +1,6 @@
 ---
 name: daily-checklist
-description: Prepares tomorrow's daily note in Obsidian. A deterministic Ruby script builds the checklist from due recurring tasks, backlog open loops, and today's unfinished items, then AI adds email and calendar items, a principle, and a bible verse. Can run at any time. Configure automated run times in the scheduler
+description: Prepares tomorrow's daily note in Obsidian. A deterministic Ruby script builds the checklist from due recurring tasks, backlog open loops, and today's unfinished items, then AI adds email and calendar items, a principle, and a fixed KJV passage for meditation. Can run at any time. Configure automated run times in the scheduler
 compatibility: Requires Ruby, gws, and the system timezone set properly
 ---
 
@@ -40,10 +40,12 @@ Obsidian has a core plugin called "Daily notes". This plugin provides keybinding
 
 3. Populate the existing `## Principle` section in the note. Choose a random top-level bullet from anywhere in `~/Documents/obsidian/principles.md` (any section, not just "My own thoughts"). Copy the bullet and its indented sub-bullets. Do not repeat a principle used in the past week of daily notes
 
-4. Populate the existing `## Daily Verse` section. Fetch a random verse and write its text and reference (Book Chapter:Verse) as-is. The translation is KJV, do not modify the wording
+4. Populate the existing `## Daily Verse` section with the exact passage below every day, including when the note already exists. Do not choose a new verse or modify the KJV wording. Keep using this passage until Jonah changes it. To change the passage, replace the text and reference in this step
 
-   ```bash
-   curl -s 'https://bible-api.com/data/kjv/random'
-   ```
+   > Teach me thy way, O LORD; I will walk in thy truth: unite my heart to fear thy name.
+   >
+   > I will praise thee, O Lord my God, with all my heart: and I will glorify thy name for evermore.
+
+   Psalm 86:11–12 (KJV)
 
 5. After all sections are populated, ensure there are exactly two blank lines before each subsequent H2 heading. Do not leave a checklist item, principle, or verse directly adjacent to the next `##` heading
