@@ -106,7 +106,7 @@ def task_text(line)
   line.start_with?("- ") ? line[2..] : nil
 end
 
-# Returns [due tasks, updated recurring lines]. Optional Mode column defaults to fixed.
+# Returns [due tasks, updated recurring lines, tasks excluded from carryover]. Optional Mode column defaults to fixed.
 # Completion mode reschedules from today's note only when its item is checked there.
 def recurring_tasks(lines, due_on, today, today_lines)
   header_index = lines.index { |line| line.split("|").map(&:strip).include?("Next Due") }
@@ -128,6 +128,7 @@ def recurring_tasks(lines, due_on, today, today_lines)
   end
 
   tasks = []
+  no_carry = []
   updated = lines.dup
   one_time_rows = []
   rows = lines[(header_index + 2)..] || []
@@ -143,28 +144,34 @@ def recurring_tasks(lines, due_on, today, today_lines)
     interval = columns[interval_index].strip
     mode = mode_index ? columns[mode_index].strip : ""
     mode = "fixed" if mode.empty?
-    raise "invalid recurring mode: #{mode}" unless %w[fixed completion].include?(mode)
+    raise "invalid recurring mode: #{mode}" unless %w[fixed completion scheduled].include?(mode)
 
-    if mode == "completion" && interval != "-" && completed_today.include?(task)
+    original_due = next_due
+    if mode == "scheduled"
+      raise "scheduled mode requires a repeating interval" if interval == "-"
+      no_carry << delink(task)
+      next_due = advance(next_due, interval) while next_due < due_on
+    elsif mode == "completion" && interval != "-" && completed_today.include?(task)
       next_due = advance(today, interval)
-      columns[due_index] = columns[due_index].sub(/\S+/, next_due.to_s)
-      updated[row_index] = columns.join("|")
     end
 
-    next if next_due > due_on
+    if next_due <= due_on
+      tasks << "- [ ] #{task}"
+      if interval == "-"
+        one_time_rows << row_index
+      elsif mode != "completion"
+        next_due = advance(next_due, interval) while next_due <= due_on
+      end
+    end
 
-    tasks << "- [ ] #{task}"
-    if interval == "-"
-      one_time_rows << row_index
-    elsif mode == "fixed"
-      next_due = advance(next_due, interval) while next_due <= due_on
+    if next_due != original_due
       columns[due_index] = columns[due_index].sub(/\S+/, next_due.to_s)
       updated[row_index] = columns.join("|")
     end
   end
 
   one_time_rows.reverse_each { |index| updated.delete_at(index) }
-  [tasks, updated]
+  [tasks, updated, no_carry]
 end
 
 # Removes obsidian links: [[target]] -> target, [[target|display]] -> display
@@ -237,10 +244,10 @@ if today_lines.include?("## Checklist")
   end
 end
 
-recurring_items, recurring_lines = recurring_tasks(read_lines(recurring_path), tomorrow, today, original_today_lines)
+recurring_items, recurring_lines, no_carry = recurring_tasks(read_lines(recurring_path), tomorrow, today, original_today_lines)
 candidates = recurring_items +
              backlog_items.map { |item| "- [ ] #{item.sub(/\A- (?:\[[ xX]\] )?/, "")}" } +
-             unchecked
+             unchecked.reject { |line| no_carry.include?(dedup_key(line)) }
 
 tomorrow_lines = File.exist?(tomorrow_path) ? read_lines(tomorrow_path) : template_lines
 ensure_section(tomorrow_lines, "Checklist")
